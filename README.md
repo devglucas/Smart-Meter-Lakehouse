@@ -130,21 +130,52 @@ Um único computador é o melhor caso para o Pandas. Em um cluster, a vantagem d
 
 ## Databricks
 
-O projeto traz o job como código em `databricks.yml`, com as tarefas bronze, silver, gold e manutenção,
-e o notebook `notebooks/pipeline.py`. Os pontos que costumam quebrar no serverless já foram considerados:
-não usa `cache`, e o `foreachBatch` usa a sessão do próprio lote.
+O job está definido como código em `databricks.yml`, com as tarefas bronze, silver, gold e
+manutenção, e o notebook `notebooks/pipeline.py` chama as mesmas funções de `src/` que rodam
+localmente. Dois pontos que costumam quebrar no serverless já estão tratados: o código não usa
+`cache`, e o `foreachBatch` usa a sessão do próprio lote.
 
-**Essa parte ainda não foi executada no Databricks**, porque depende de um workspace. O que foi verificado
-é a execução local do mesmo código; o bundle não passou por `databricks bundle validate`. Com uma conta
-na edição gratuita, os passos são: criar um Volume, enviar a pasta `raw`, e rodar:
+**Executado na Databricks Free Edition**, em computação serverless (Databricks Runtime 19), com a
+escala pequena: 300 medidores e 90 dias.
+
+| Verificação | Resultado |
+|---|---|
+| `databricks bundle validate` e `deploy` | OK: um job com 4 tarefas encadeadas |
+| Primeira execução | Sucesso nas 4 tarefas, em cerca de 3 minutos |
+| 6 tabelas gold contra a execução local | **Idênticas**: linhas e soma de cada coluna numérica, em consumo diário, balanço por alimentador, faturamento, interrupções, perfil horário e suspeitas |
+| Segunda execução, sem arquivos novos | O checkpoint do streaming não deixou nada entrar de novo: o bronze continuou com 2.663.927 leituras, e as 6 tabelas não mudaram |
+
+Localmente, os dados chegaram em três lotes; no Databricks, chegaram todos de uma vez. Os
+resultados iguais mostram que a carga incremental não depende de como os arquivos são divididos.
+
+Para reproduzir em outra conta: a edição gratuita usa o catálogo `workspace`, e não `main`. Crie o
+schema e o Volume, envie os dados e rode o job:
 
 ```bash
-databricks bundle deploy -t dev
+databricks schemas create energia workspace
 ```
 
 ```bash
-databricks bundle run medalhao -t dev
+databricks volumes create workspace energia lakehouse MANAGED
 ```
+
+```bash
+python scripts/generate_data.py --escala pequena && python main.py --escala pequena
+```
+
+```bash
+databricks fs cp -r data/pequena/raw/cadastro dbfs:/Volumes/workspace/energia/lakehouse/raw/cadastro
+```
+
+```bash
+databricks fs cp -r data/pequena/landing dbfs:/Volumes/workspace/energia/lakehouse/landing
+```
+
+```bash
+databricks bundle deploy -t dev && databricks bundle run medalhao -t dev
+```
+
+O agendamento diário do job fica pausado, para não consumir a cota da conta gratuita.
 
 ## Tecnologias
 
