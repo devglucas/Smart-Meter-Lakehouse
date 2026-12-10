@@ -9,7 +9,7 @@ import os
 import sys
 
 dbutils.widgets.text("camada", "bronze")
-dbutils.widgets.text("lake_raiz", "/Volumes/main/energia/lakehouse")
+dbutils.widgets.text("lake_raiz", "/Volumes/workspace/energia/lakehouse")
 os.environ["LAKE_RAIZ"] = dbutils.widgets.get("lake_raiz")
 sys.path.append(os.path.abspath(".."))
 

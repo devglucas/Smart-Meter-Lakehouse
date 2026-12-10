@@ -8,7 +8,7 @@ bundle:
 variables:
   lake_raiz:
     description: Pasta do lakehouse em um Volume do Unity Catalog
-    default: /Volumes/main/energia/lakehouse
+    default: /Volumes/workspace/energia/lakehouse
 
 resources:
   jobs:
