@@ -177,6 +177,9 @@ databricks bundle deploy -t dev && databricks bundle run medalhao -t dev
 
 O agendamento diário do job fica pausado, para não consumir a cota da conta gratuita.
 
+Para navegar pelas tabelas no **Catalog**, [`sql/views_databricks.sql`](sql/views_databricks.sql) cria
+uma view para cada tabela gold e para as principais da silver em `workspace.energia`.
+
 ## Tecnologias
 
 PySpark 4.2, Delta Lake 4, Structured Streaming, Python 3.14, Java 21, Pandas 3, Matplotlib e pytest.
